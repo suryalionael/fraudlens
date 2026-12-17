@@ -6,6 +6,26 @@ FraudLens receives an incoming transaction, validates it, generates behavioral f
 
 > **Which transactions should a fraud analyst investigate, and why?**
 
+**[Live dashboard →](https://fraudlens-lionael.vercel.app)**
+
+---
+
+## Results: what the models actually learn
+
+Evaluated on a time-based split of a 1.5M-row sample (train on the first 1.2M transactions, test on the last 300K, from 2023-10-24 onward; test fraud rate 3.58%):
+
+| Ranking | PR-AUC | ROC-AUC | Fraud in top 1,000 |
+|---|---|---|---|
+| Logistic regression | 0.044 | 0.59 | 5.0% |
+| LightGBM | 0.044 | 0.59 | 4.7% |
+| Random forest | 0.043 | 0.59 | 4.0% |
+| **Rule: "not the sender's first transaction"** | **0.044** | **0.59** | **4.7%** |
+| Random order | 0.036 | 0.50 | 2.8% |
+
+**The three ML models tie a one-line rule.** The dataset has exactly one learnable pattern: none of the 896,513 first transactions from a sender is labelled fraud, while every returning-sender transaction carries the same ~4.4% fraud rate whatever else is true of it. Merchant, city, channel, hour and amount all sit within a fraction of a percentage point of the 3.59% base rate, and the daily fraud rate is flat for the whole year. Past the first-transaction split, the synthetic labels carry no signal a model can use.
+
+This is a property of the synthetic dataset, not of the pipeline: the scoring service, leakage-safe features, risk engine and evaluation are built to work on real data, where fraud does cluster. The dashboard shows each of these checks and runs the repo's risk engine in the browser.
+
 ---
 
 ## Architecture
@@ -260,7 +280,7 @@ fraudlens/
 
 ## Known Limitations
 
-- **Synthetic dataset** — Fraud patterns are synthetic, not real financial data
+- **Synthetic dataset** — Fraud patterns are synthetic, not real financial data, and carry almost no learnable signal: the models score no better than the first-transaction rule (see Results)
 - **Latency not comprehensively benchmarked** — Real-time scoring latency measured but not stress-tested at scale
 - **No model monitoring** — Drift detection and automated retraining are not implemented
 - **No authentication** — API is unauthenticated (portfolio project)
