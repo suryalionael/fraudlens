@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FraudLens · Lionael Surya</title>
+<meta name="description" content="A fraud-scoring pipeline tested honestly: on 5 million synthetic transactions, three ML models tie a one-line rule. Live risk engine in the browser.">
+<meta name="theme-color" content="#0a0a0a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a0a0a'/%3E%3Cpath d='M7 22h4V14H7zm7 0h4V9h-4zm7 0h4v-5h-4z' fill='%23ef4f6b'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/GeistMono-Variable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="panel.css">
+<style>:root { --accent: #ef4f6b; }</style>
+</head>
+<body>
+<!--
+THESIS: The finding owns an instrument panel. Refuses the KPI-card wall where every number shouts equally and charts are decoration.
+OWN-WORLD: Near-black ink, hairline-joined panels (no cards, no shadows), Geist for words, Geist Mono tabular figures, every data mark grey except the project accent, which marks only what the headline sentence names.
+STORY: A recruiter reads that the models tie a one-line rule, flips the breakdown and sees every bar sit on the line, scores a transaction and watches the rules decide, and leaves trusting someone who reports a null result.
+FIRST VIEWPORT: Crumb bar; h1 and finding with the synthetic-data tag; four-figure ledger ending on the rule's PR-AUC; sticky breakdown selector; fraud-rate bars (7 cols) beside the first-transaction split (5 cols).
+FORM: Instrument panel, position 6 of 7 on the ordered list, seed 151791cc. Signature interaction: linked cross-filtering; motion is 150-220ms state change only.
+FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
+-->
+<header class="bar">
+  <nav class="crumb" aria-label="Breadcrumb">
+    <a href="https://suryalionael.com">lionael.surya</a><span>/</span><span class="proj">FraudLens</span>
+  </nav>
+  <nav class="tabs" aria-label="Views">
+    <a href="#dashboard" data-view="dashboard">Dashboard</a>
+    <a href="#methods" data-view="methods">Methods</a>
+  </nav>
+  <a class="ext" href="https://github.com/suryalionael/fraudlens"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.05-.49.05-.49.8.06 1.23.83 1.23.83.72 1.22 1.87.87 2.33.67.07-.52.28-.87.5-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.28.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 8 0Z"/></svg><span>Source</span></a>
+</header>
+
+<div id="view-dashboard">
+  <section class="head">
+    <h1>FraudLens</h1>
+    <p class="finding">On 5 million synthetic transactions, three machine-learning models tie <b>a one-line rule</b>: none ranks fraud better than "not the sender's first transaction" (PR-AUC 0.044 against 0.036 for random order). Past that one pattern, <b>the labels carry no learnable signal</b>.</p>
+    <p class="meta-line"><span class="tag">Synthetic data</span> Electric Sheep Africa's Nigerian transactions dataset (V1) · 5,000,000 rows, January 2023 to January 2024</p>
+    <dl class="ledger" id="ledger"></dl>
+  </section>
+
+  <div class="filters"><div class="filters-inner" id="filters"></div></div>
+
+  <main>
+    <div class="grid">
+      <section class="panel s7" aria-labelledby="h-dim">
+        <div class="phead"><div><h2 id="h-dim">Where fraud lives</h2><p class="q" id="dim-q">Fraud rate by the field picked in the bar above. The dashed line is the overall 3.59%.</p></div></div>
+        <div class="viz" id="v-dim"></div>
+        <p class="read" id="r-dim"></p>
+      </section>
+      <section class="panel s5" aria-labelledby="h-rule">
+        <div class="phead"><div><h2 id="h-rule">The one pattern in the labels</h2><p class="q">Every transaction, split by whether the sender had transacted before.</p></div></div>
+        <div class="viz" id="v-rule"></div>
+        <dl class="kv" id="kv-rule" style="margin-top:18px"></dl>
+        <p class="read" id="r-rule"></p>
+      </section>
+
+      <section class="panel s7" aria-labelledby="h-models">
+        <div class="phead"><div><h2 id="h-models">Models against the rule</h2><p class="q" id="models-q"></p></div>
+          <div id="f-models"></div></div>
+        <div class="legend" id="lg-models"></div>
+        <div class="viz" id="v-models"></div>
+        <p class="read" id="r-models"></p>
+      </section>
+      <section class="panel s5" aria-labelledby="h-score">
+        <div class="phead"><div><h2 id="h-score">Score a transaction</h2><p class="q">The repo's risk engine, run in your browser: 70% model probability, 30% rule points.</p></div></div>
+        <div class="form" id="score-form"></div>
+        <div class="flabel" style="font-size:.75rem;color:var(--muted);margin-top:16px">Rules that fire (points)</div>
+        <div class="checks" id="score-rules"></div>
+        <div class="gauge">
+          <div style="display:flex;align-items:baseline;gap:14px;flex-wrap:wrap"><div class="big" id="sc-p">0</div><div id="sc-level" style="font-size:.9375rem;font-weight:600"></div></div>
+          <div class="meter"><i id="sc-bar"></i><b style="left:30%"></b><b style="left:60%"></b><b style="left:80%"></b></div>
+          <ul class="contrib" id="sc-why"></ul>
+          <p class="sub" id="sc-sub"></p>
+        </div>
+      </section>
+
+      <section class="panel s12" aria-labelledby="h-daily">
+        <div class="phead"><div><h2 id="h-daily">Fraud rate, day by day</h2><p class="q" id="daily-q"></p></div></div>
+        <div class="viz" id="v-daily"></div>
+        <p class="read" id="r-daily"></p>
+      </section>
+    </div>
+  </main>
+</div>
+
+<div id="view-methods" hidden>
+  <div class="methods">
+    <nav aria-label="Methods sections">
+      <a href="#m-data">Data</a><a href="#m-eval">Evaluation</a><a href="#m-engine">Risk engine</a><a href="#m-means">What this means</a><a href="#m-limits">Limits</a>
+    </nav>
+    <article>
+      <h2 id="m-data">Data</h2>
+      <p>The data is <strong>synthetic</strong>: a generated dataset of Nigerian bank transactions published by Electric Sheep Africa on Hugging Face. No real customer is in it. The FraudLens repo picked it because it is large, labelled and shaped like a real ledger (accounts, devices, IPs, channels, merchants).</p>
+      <div id="m-types"></div>
+      <h2 id="m-eval">Evaluation</h2>
+      <p id="m-eval-p"></p>
+      <div id="m-eval-t"></div>
+      <p>PR-AUC is the primary metric because fraud is rare: it measures how well a model ranks fraud above everything else, and random ordering scores the base rate. Precision at K answers the analyst's question: if a team can review K transactions, how many are fraud?</p>
+      <h2 id="m-engine">Risk engine</h2>
+      <p>FraudLens turns a model probability into an action. The score is 0.7 × (probability × 100) + 0.3 × (rule points, capped at 100). Scores of 30, 60 and 80 trigger monitor, review and urgent review. The scorer on the dashboard uses the logistic model from the evaluation and the repo's eight rules with their exact point values.</p>
+      <p id="m-engine-p"></p>
+      <h2 id="m-means">What this means</h2>
+      <p>A model can only learn what the labels encode. Here, after removing first transactions (never fraud), fraud is spread evenly across every merchant, city, hour, amount and score the generator produced, and earlier fraud on an IP address does not predict later fraud on it (4.39% against 4.37%). The honest conclusion is about the dataset, not the pipeline: the scoring API, leakage-safe feature store and rules engine are built to work on real data, and this page shows what they do with data that has no pattern to find.</p>
+      <h2 id="m-limits">Limits</h2>
+      <ul>
+        <li>The models use the dataset's own fields. The repo's richer per-sender history features (device first seen, amount z-score) need the PostgreSQL pipeline and are not recomputed here.</li>
+        <li>Evaluation uses a 1.5-million-row random sample for training speed; aggregates on the dashboard use all 5 million rows.</li>
+        <li>Precision at small K (50, 100) rests on few transactions and moves by several points between runs.</li>
+      </ul>
+      <p style="margin-top:28px"><a href="build_data.py">build_data.py</a> recomputes every number on this page from the raw file.</p>
+    </article>
+  </div>
+</div>
+
+<footer class="foot">
+  <span>Built by <a href="https://suryalionael.com">Lionael Surya</a></span>
+  <span>Data: <a href="https://huggingface.co/datasets/electricsheepafrica/Nigerian-Financial-Transactions-and-Fraud-Detection-Dataset">Electric Sheep Africa (synthetic)</a></span>
+  <span id="gen"></span>
+  <span class="sp"><a href="https://github.com/suryalionael/fraudlens">github.com/suryalionael/fraudlens</a></span>
+</footer>
+
+<script src="panel.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
